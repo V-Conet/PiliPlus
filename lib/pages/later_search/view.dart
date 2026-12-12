@@ -75,8 +75,9 @@ class _LaterSearchPageState
           index: index,
           videoItem: item,
           ctr: controller,
-          onViewLater: (cid) {
+          onViewLater: (cid, origin) {
             PageUtils.toVideoPage(
+              origin: origin,
               bvid: item.bvid,
               cid: cid,
               cover: item.pic,

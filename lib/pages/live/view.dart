@@ -17,6 +17,7 @@ import 'package:PiliPlus/pages/live/widgets/sliver_pinned_header.dart';
 import 'package:PiliPlus/pages/live_area/view.dart';
 import 'package:PiliPlus/pages/live_follow/view.dart';
 import 'package:PiliPlus/pages/search/widgets/search_text.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -354,13 +355,16 @@ class _LivePageState extends State<LivePage>
                 );
               }
               final item = followList[index];
-              return Padding(
+              Widget buildCard(BuildContext context) => Padding(
                 padding: const .only(right: 5),
                 child: SizedBox(
                   width: 65,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => PageUtils.toLiveRoom(item.roomid),
+                    onTap: () => PageUtils.toLiveRoom(
+                      item.roomid,
+                      origin: CardOrigin.of(context),
+                    ),
                     onLongPress: () {
                       Feedback.forLongPress(context);
                       Get.toNamed('/member?mid=${item.uid}');
@@ -401,6 +405,7 @@ class _LivePageState extends State<LivePage>
                   ),
                 ),
               );
+              return CardSource(item: item, builder: buildCard);
             },
           ),
         ],

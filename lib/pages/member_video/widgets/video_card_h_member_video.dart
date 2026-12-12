@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/video_popup_menu.dart';
 import 'package:PiliPlus/models/common/badge_type.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/space/space_archive/item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/extension/dimension_ext.dart';
@@ -30,7 +31,13 @@ class VideoCardHMemberVideo extends StatelessWidget {
   final String? fromViewAid;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
@@ -48,11 +55,13 @@ class VideoCardHMemberVideo extends StatelessWidget {
             onTap:
                 onTap ??
                 () {
+                  final origin = CardOrigin.of(context);
                   final isPgc = videoItem.isPgc == true;
                   final isPugv = videoItem.isPugv == true;
                   if ((isPgc || isPugv) && videoItem.uri?.isNotEmpty == true) {
                     if (PageUtils.viewPgcFromUri(
                       videoItem.uri!,
+                      origin: origin,
                       isPgc: isPgc,
                     )) {
                       return;
@@ -66,6 +75,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
                     isVertical = uri.isVerticalFromUri;
                   }
                   PageUtils.toVideoPage(
+                    origin: origin,
                     bvid: videoItem.bvid,
                     cid: videoItem.cid!,
                     cover: videoItem.cover,

@@ -4,6 +4,7 @@ import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/space/space_article/item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,15 @@ class MemberArticleItem extends StatelessWidget {
   final SpaceArticleItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: item.originImageUrls?.firstOrNull?.isNotEmpty == true
+        ? .videoRow
+        : .plain,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final outline = theme.colorScheme.outline;
     void onLongPress() => imageSaveDialog(
@@ -26,7 +35,10 @@ class MemberArticleItem extends StatelessWidget {
       child: InkWell(
         onTap: () {
           if (item.uri?.isNotEmpty == true) {
-            PiliScheme.routePushFromUrl(item.uri!);
+            PiliScheme.routePushFromUrl(
+              item.uri!,
+              origin: CardOrigin.of(context),
+            );
           }
         },
         onLongPress: onLongPress,

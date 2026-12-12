@@ -8,6 +8,7 @@ import 'package:PiliPlus/grpc/bilibili/app/interfaces/v1.pb.dart' show Arc;
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/models/common/badge_type.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/em.dart';
@@ -29,7 +30,13 @@ class SearchArchiveGrpc extends StatelessWidget {
   final Arc item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final arc = item.archive;
     final bvid = IdUtils.av2bv(arc.aid.toInt());
     final regTitle = Em.regTitle(arc.title);
@@ -48,15 +55,21 @@ class SearchArchiveGrpc extends StatelessWidget {
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             onTap: () {
+              final origin = CardOrigin.of(context);
               if (item.isPugv) {
-                PageUtils.viewPgcFromUri(item.uri, isPgc: false);
+                PageUtils.viewPgcFromUri(
+                  item.uri,
+                  origin: origin,
+                  isPgc: false,
+                );
                 return;
               }
               if (arc.hasRedirectUrl()) {
-                PageUtils.viewPgcFromUri(arc.redirectUrl);
+                PageUtils.viewPgcFromUri(arc.redirectUrl, origin: origin);
                 return;
               }
               PageUtils.toVideoPage(
+                origin: origin,
                 bvid: bvid,
                 cid: arc.firstCid.toInt(),
                 cover: arc.pic,

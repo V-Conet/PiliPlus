@@ -5,6 +5,7 @@ import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/feedback.dart';
 import 'package:PiliPlus/pages/search/widgets/search_text.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -24,7 +25,13 @@ class LiveCardVApp extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: .video,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
       title: item.title,
@@ -34,7 +41,10 @@ class LiveCardVApp extends StatelessWidget {
       children: [
         Card(
           child: InkWell(
-            onTap: () => PageUtils.toLiveRoom(item.roomid),
+            onTap: () => PageUtils.toLiveRoom(
+              item.roomid,
+              origin: CardOrigin.of(context),
+            ),
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             borderRadius: const .all(.circular(12)),

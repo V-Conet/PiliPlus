@@ -12,6 +12,7 @@ import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/fav/fav_detail/media.dart';
 import 'package:PiliPlus/pages/audio/view.dart';
 import 'package:PiliPlus/pages/fav_detail/controller.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -34,7 +35,7 @@ class FavVideoCardH extends StatelessWidget {
 
   bool get isSort => ctr == null;
 
-  void _onTap() {
+  void _onTap(CardOrigin? origin) {
     // 0/4/16/...: 正常；9: up自己删除；1: 其他原因删除
     if (const [1, 9].contains(item.attr)) {
       Get.toNamed('/member?mid=${item.upper?.mid}');
@@ -51,18 +52,25 @@ class FavVideoCardH extends StatelessWidget {
         break;
       case 24:
         PageUtils.viewPgc(
+          origin: origin,
           seasonId: item.ogv!.seasonId,
           epId: item.id,
         );
         break;
       default:
-        ctr!.onViewFav(item, index);
+        ctr!.onViewFav(item, index, origin: origin);
         break;
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final isOwner = !isSort && ctr!.isOwner;
     late final enableMultiSelect = ctr?.enableMultiSelect.value ?? false;
     final colorScheme = ColorScheme.of(context);
@@ -88,7 +96,7 @@ class FavVideoCardH extends StatelessWidget {
             ? null
             : enableMultiSelect
             ? () => ctr!.onSelect(item)
-            : _onTap,
+            : () => _onTap(CardOrigin.of(context)),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(

@@ -1,6 +1,7 @@
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/models_new/history/list.dart';
 import 'package:PiliPlus/pages/history/widgets/item.dart' show onPushHistory;
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MineHistoryItem extends StatelessWidget {
@@ -14,10 +15,18 @@ class MineHistoryItem extends StatelessWidget {
   final VoidCallback onPop;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final hasDuration = item.hasDuration;
     return GestureDetector(
-      onTap: () => onPushHistory(item).whenComplete(onPop),
+      onTap: () => onPushHistory(
+        item,
+        origin: CardOrigin.of(context),
+      ).whenComplete(onPop),
       behavior: .opaque,
       child: Column(
         crossAxisAlignment: .start,

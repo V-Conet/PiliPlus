@@ -19,7 +19,6 @@ import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/pages/contact/view.dart';
 import 'package:PiliPlus/pages/fav_panel/view.dart';
 import 'package:PiliPlus/pages/share/view.dart';
-import 'package:PiliPlus/pages/video/view.dart';
 import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
@@ -112,8 +111,10 @@ abstract final class PageUtils {
   }
 
   static Future<void> pushDynFromId({
+    CardOrigin? origin,
     String? id,
     Object? rid,
+    bool viewComment = false,
     bool off = false,
     Object? type,
     int? rootRpId,
@@ -130,7 +131,9 @@ abstract final class PageUtils {
     if (res case Success(:final response)) {
       if (response.basic?.commentType == 12) {
         ArticlePage.toArticlePage(
-          id: id!,
+          origin: origin,
+          id: id ?? response.idStr.toString(),
+          viewComment: viewComment,
           type: .opus,
           rootRpId: rootRpId,
           secondRpId: secondRpId,
@@ -139,8 +142,10 @@ abstract final class PageUtils {
       } else {
         toDupNamed(
           '/dynamicDetail',
+          origin: origin,
           arguments: {
             'item': response,
+            if (viewComment) 'viewComment': true,
             rootRpIdKey: ?rootRpId,
             secondRpIdKey: ?secondRpId,
           },
@@ -229,6 +234,7 @@ abstract final class PageUtils {
 
   static Future<void> pushDynDetail(
     DynamicItemModel item, {
+    CardOrigin? origin,
     bool isPush = false,
     bool viewComment = false,
   }) async {
@@ -237,17 +243,23 @@ abstract final class PageUtils {
     void push() {
       if (item.basic?.commentType == 12) {
         ArticlePage.toArticlePage(
+          origin: origin,
           id: item.idStr,
           type: .opus,
           viewComment: viewComment,
         );
       } else {
         if (item.linkFolded) {
-          pushDynFromId(id: item.idStr);
+          pushDynFromId(
+            id: item.idStr,
+            origin: origin,
+            viewComment: viewComment,
+          );
           return;
         }
         toDupNamed(
           '/dynamicDetail',
+          origin: origin,
           arguments: {
             'item': item,
             if (viewComment) 'viewComment': true,
@@ -271,21 +283,21 @@ abstract final class PageUtils {
         if (archive.type == 2) {
           // jumpUrl
           if (archive.jumpUrl case final jumpUrl?) {
-            if (viewPgcFromUri(jumpUrl)) {
+            if (viewPgcFromUri(jumpUrl, origin: origin)) {
               return;
             }
           }
           // redirectUrl from intro
           final res = await VideoHttp.videoIntro(bvid: archive.bvid!);
           if (res.dataOrNull?.redirectUrl case final redirectUrl?) {
-            if (viewPgcFromUri(redirectUrl)) {
+            if (viewPgcFromUri(redirectUrl, origin: origin)) {
               return;
             }
           }
           // redirectUrl from jumpUrl
           if (await UrlUtils.parseRedirectUrl(archive.jumpUrl.http2https)
               case final redirectUrl?) {
-            if (viewPgcFromUri(redirectUrl)) {
+            if (viewPgcFromUri(redirectUrl, origin: origin)) {
               return;
             }
           }
@@ -298,6 +310,7 @@ abstract final class PageUtils {
           final cid = res?.cid;
           if (cid != null) {
             toVideoPage(
+              origin: origin,
               bvid: bvid,
               cid: cid,
               cover: cover,
@@ -313,25 +326,21 @@ abstract final class PageUtils {
       /// 专栏文章查看
       case 'DYNAMIC_TYPE_ARTICLE':
         ArticlePage.toArticlePage(
+          origin: origin,
           id: item.idStr,
           type: .opus,
           viewComment: viewComment,
         );
         break;
 
-      case 'DYNAMIC_TYPE_PGC':
-        // if (kDebugMode) debugPrint('番剧');
-        SmartDialog.showToast('暂未支持的类型，请联系开发者');
-        break;
-
       case 'DYNAMIC_TYPE_LIVE':
         final liveRcmd = item.modules.moduleDynamic!.major!.live!;
-        toLiveRoom(liveRcmd.id);
+        toLiveRoom(liveRcmd.id, origin: origin);
         break;
 
       case 'DYNAMIC_TYPE_LIVE_RCMD':
         final liveRcmd = item.modules.moduleDynamic!.major!.liveRcmd!;
-        toLiveRoom(liveRcmd.roomId);
+        toLiveRoom(liveRcmd.roomId, origin: origin);
         break;
 
       case 'DYNAMIC_TYPE_SUBSCRIPTION_NEW':
@@ -343,7 +352,7 @@ abstract final class PageUtils {
             .liveRcmd!
             .content!
             .livePlayInfo!;
-        toLiveRoom(live.roomId);
+        toLiveRoom(live.roomId, origin: origin);
         break;
 
       /// 合集查看
@@ -356,6 +365,7 @@ abstract final class PageUtils {
         final cid = res?.cid;
         if (cid != null) {
           toVideoPage(
+            origin: origin,
             aid: aid,
             bvid: bvid,
             cid: cid,
@@ -371,7 +381,7 @@ abstract final class PageUtils {
         // if (kDebugMode) debugPrint('DYNAMIC_TYPE_PGC_UNION 番剧');
         final pgc = item.modules.moduleDynamic!.major!.pgc!;
         if (pgc.epid != null) {
-          viewPgc(epId: pgc.epid);
+          viewPgc(epId: pgc.epid, origin: origin);
         }
         break;
 
@@ -397,6 +407,7 @@ abstract final class PageUtils {
 
       case 'DYNAMIC_TYPE_COURSES_SEASON':
         PageUtils.viewPugv(
+          origin: origin,
           seasonId: item.modules.moduleDynamic!.major!.courses!.id,
         );
         break;
@@ -505,18 +516,17 @@ abstract final class PageUtils {
     );
   }
 
-  static void toLiveRoom(
+  static Future<void>? toLiveRoom(
     int? roomId, {
+    CardOrigin? origin,
     bool off = false,
   }) {
-    if (roomId == null) {
-      return;
-    }
-    Get.offOrToNamed(
+    if (roomId == null) return null;
+    if (off) return Get.offNamed<void>('/liveRoom', arguments: roomId);
+    return toDupNamed<void>(
       '/liveRoom',
+      origin: origin,
       arguments: roomId,
-      off: off,
-      preventDuplicates: off,
     );
   }
 
@@ -556,18 +566,18 @@ abstract final class PageUtils {
       secondRpIdKey: ?secondRpId,
       ...?extraArguments,
     };
-    if (origin != null && !off && Pref.videoCardTransition) {
-      return origin.push(
-        settings: RouteSettings(name: '/videoV', arguments: arguments),
-        page: () => const VideoDetailPageV(),
-      );
-    }
-    return PageUtils.toDupNamed('/videoV', arguments: arguments, off: off);
+    return toDupNamed<void>(
+      '/videoV',
+      arguments: arguments,
+      off: off,
+      origin: origin,
+    );
   }
 
   static final _pgcRegex = RegExp(r'(ep|ss)(\d+)');
   static bool viewPgcFromUri(
     String uri, {
+    CardOrigin? origin,
     bool isPgc = true,
     int? progress, // milliseconds
     int? aid,
@@ -580,6 +590,7 @@ abstract final class PageUtils {
       String id = match.group(2)!;
       if (isPgc) {
         viewPgc(
+          origin: origin,
           seasonId: isSeason ? id : null,
           epId: isSeason ? null : .parse(id),
           progress: progress,
@@ -588,6 +599,7 @@ abstract final class PageUtils {
         );
       } else {
         viewPugv(
+          origin: origin,
           seasonId: isSeason ? id : null,
           epId: isSeason ? null : .parse(id),
           aid: aid,
@@ -618,6 +630,7 @@ abstract final class PageUtils {
   }
 
   static Future<void> viewPgc({
+    CardOrigin? origin,
     Object? seasonId,
     int? epId,
     int? progress, // milliseconds
@@ -634,7 +647,8 @@ abstract final class PageUtils {
         );
 
         if (episode != null) {
-          toVideoPage(
+          await toVideoPage(
+            origin: origin,
             videoType: .pgc,
             bvid: episode.bvid!,
             cid: episode.cid!,
@@ -664,6 +678,7 @@ abstract final class PageUtils {
   }
 
   static Future<void> viewPugv({
+    CardOrigin? origin,
     Object? seasonId,
     int? epId,
     int? aid,
@@ -689,7 +704,8 @@ abstract final class PageUtils {
           }
           episode ??= episodes.first;
 
-          toVideoPage(
+          await toVideoPage(
+            origin: origin,
             videoType: .pugv,
             aid: episode.aid!,
             cid: episode.cid!,
@@ -715,17 +731,25 @@ abstract final class PageUtils {
     }
   }
 
-  @pragma('vm:prefer-inline')
   static Future<T?>? toDupNamed<T>(
     String page, {
+    CardOrigin? origin,
     dynamic arguments,
     Map<String, String>? parameters,
     bool off = false,
-  }) => Get.offOrToNamed(
-    page,
-    arguments: arguments,
-    parameters: parameters,
-    preventDuplicates: false,
-    off: off,
-  );
+  }) {
+    if (origin != null && !off && Pref.cardTransition) {
+      final name = parameters == null
+          ? page
+          : Uri(path: page, queryParameters: parameters).toString();
+      return origin.pushNamed<T>(name, arguments: arguments);
+    }
+    return Get.offOrToNamed(
+      page,
+      arguments: arguments,
+      parameters: parameters,
+      preventDuplicates: false,
+      off: off,
+    );
+  }
 }

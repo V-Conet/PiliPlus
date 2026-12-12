@@ -78,7 +78,8 @@ class _LaterViewChildPageState extends State<LaterViewChildPage>
                     index: index,
                     videoItem: videoItem,
                     ctr: _laterController,
-                    onViewLater: (cid) => PageUtils.toVideoPage(
+                    onViewLater: (cid, origin) => PageUtils.toVideoPage(
+                      origin: origin,
                       bvid: videoItem.bvid,
                       cid: cid,
                       cover: videoItem.pic,

@@ -782,8 +782,8 @@ abstract final class Pref {
   static bool get enableMYBar =>
       _setting.get(SettingBoxKey.enableMYBar, defaultValue: true);
 
-  static bool get videoCardTransition =>
-      _setting.get(SettingBoxKey.videoCardTransition, defaultValue: true);
+  static bool get cardTransition =>
+      _setting.get(SettingBoxKey.cardTransition, defaultValue: true);
 
   static Transition get pageTransition =>
       Transition.values[_setting.get(

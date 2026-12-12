@@ -68,9 +68,10 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
               final item = response[index];
               return VideoCardH(
                 videoItem: item,
-                onTap: () {
+                onTap: (origin) {
                   final config = _controller.config.value;
                   PageUtils.toVideoPage(
+                    origin: origin,
                     bvid: item.bvid,
                     cid: item.cid!,
                     dimension: item.dimension,

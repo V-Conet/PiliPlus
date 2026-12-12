@@ -4,6 +4,7 @@ import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusFlowItem;
 import 'package:PiliPlus/models/common/stat_type.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +18,12 @@ class SpaceOpusItemGrpc extends StatelessWidget {
   final OpusFlowItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final flowItemOpus = item.flowItemOpus;
     final hasPic = flowItemOpus.hasCoverPic();
     final coverPic = hasPic ? flowItemOpus.coverPic : null;
@@ -26,7 +32,10 @@ class SpaceOpusItemGrpc extends StatelessWidget {
     return Card(
       shape: const RoundedRectangleBorder(borderRadius: Style.borderRadius6),
       child: InkWell(
-        onTap: () => PageUtils.pushDynFromId(id: item.oid.toString()),
+        onTap: () => PageUtils.pushDynFromId(
+          origin: CardOrigin.of(context),
+          id: item.oid.toString(),
+        ),
         borderRadius: Style.borderRadius6,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/common/badge_type.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/member/coin_like_arc/item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -23,7 +24,13 @@ class MemberCoinLikeItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: .video,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     void onLongPress() => imageSaveDialog(
       title: item.title,
       cover: item.cover,
@@ -32,9 +39,10 @@ class MemberCoinLikeItem extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: () async {
+          final origin = CardOrigin.of(context);
           if (item.isPgc == true) {
             if (item.uri?.isNotEmpty == true) {
-              PageUtils.viewPgcFromUri(item.uri!);
+              PageUtils.viewPgcFromUri(item.uri!, origin: origin);
             }
             return;
           }
@@ -44,6 +52,7 @@ class MemberCoinLikeItem extends StatelessWidget {
             final cid = res?.cid;
             if (cid != null) {
               PageUtils.toVideoPage(
+                origin: origin,
                 aid: int.parse(item.param!),
                 cid: cid,
                 cover: item.cover,

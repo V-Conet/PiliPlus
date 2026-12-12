@@ -4,6 +4,7 @@ import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/article/article_list/article.dart';
 import 'package:PiliPlus/pages/article/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ArticleListItem extends StatelessWidget {
@@ -15,7 +16,14 @@ class ArticleListItem extends StatelessWidget {
   final ArticleListItemModel item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+
+    layout: item.imageUrls?.isNotEmpty == true ? .videoRow : .plain,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
       type: MaterialType.transparency,
@@ -23,6 +31,7 @@ class ArticleListItem extends StatelessWidget {
         onTap: () {
           final dynIdStr = item.dynIdStr;
           ArticlePage.toArticlePage(
+            origin: CardOrigin.of(context),
             id: dynIdStr ?? item.id!.toString(),
             type: dynIdStr != null ? .opus : .read,
           );

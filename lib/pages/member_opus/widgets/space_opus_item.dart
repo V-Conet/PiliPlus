@@ -3,6 +3,7 @@ import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/space/space_opus/item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,12 +16,20 @@ class SpaceOpusItem extends StatelessWidget {
   final SpaceOpusItemModel item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final hasPic = item.cover?.url?.isNotEmpty == true;
     return Card(
       shape: const RoundedRectangleBorder(borderRadius: .all(.circular(6))),
       child: InkWell(
-        onTap: () => PageUtils.pushDynFromId(id: item.opusId!),
+        onTap: () => PageUtils.pushDynFromId(
+          origin: CardOrigin.of(context),
+          id: item.opusId!,
+        ),
         borderRadius: const .all(.circular(6)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

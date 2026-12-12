@@ -13,6 +13,7 @@ import 'package:PiliPlus/pages/common/multi_select/base.dart';
 import 'package:PiliPlus/pages/common/multi_select/multi_select_controller.dart';
 import 'package:PiliPlus/pages/common/page_order/page_order_mixin.dart';
 import 'package:PiliPlus/pages/fav_sort/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -32,7 +33,7 @@ mixin BaseFavController
 
   ValueChanged<int>? updateCount;
 
-  void onViewFav(FavDetailItemModel item, int? index);
+  void onViewFav(FavDetailItemModel item, int? index, {CardOrigin? origin});
 
   Future<void> onCancelFav(int index, int id, int type) async {
     final res = await FavHttp.favVideo(
@@ -229,10 +230,11 @@ class FavDetailController
   }
 
   @override
-  void onViewFav(FavDetailItemModel item, int? index) {
+  void onViewFav(FavDetailItemModel item, int? index, {CardOrigin? origin}) {
     final folder = folderInfo.value;
     // TODO: dimension
     PageUtils.toVideoPage(
+      origin: origin,
       bvid: item.bvid,
       cid: item.ugc!.firstCid!,
       cover: item.cover,

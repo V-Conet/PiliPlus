@@ -11,22 +11,15 @@ class _Card extends StatelessWidget {
   const _Card();
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    key: _source,
-    child: GestureDetector(
-      onTap: () =>
-          CardOrigin.of(
-            context,
-            textOffset: (size) => size.width < size.height
-                ? Offset(0, size.width / 1.6)
-                : Offset(size.height * 1.6, 0),
-          )?.push(
-            settings: const RouteSettings(
-              name: '/videoV',
-              arguments: {'cid': 42},
-            ),
-            page: () => const ColoredBox(key: _detail, color: Colors.black),
-          ),
+  Widget build(BuildContext context) => CardSource(
+    item: _source,
+    layout: .video,
+    builder: (context) => GestureDetector(
+      key: _source,
+      onTap: () => CardOrigin.of(context)?.pushNamed<void>(
+        '/videoV',
+        arguments: {'cid': 42},
+      ),
       child: const ColoredBox(color: Colors.amber),
     ),
   );
@@ -34,7 +27,7 @@ class _Card extends StatelessWidget {
 
 Future<ValueNotifier<Rect?>> _mount(
   WidgetTester tester, {
-  Transition transition = Transition.native,
+  Transition transition = Transition.fadeIn,
   bool disableAnimations = false,
   Rect start = _start,
 }) async {
@@ -49,6 +42,12 @@ Future<ValueNotifier<Rect?>> _mount(
         child: child!,
       ),
       getPages: [
+        GetPage(
+          name: '/videoV',
+          page: () => const ColoredBox(key: _detail, color: Colors.black),
+        ),
+        GetPage(name: '/liveRoom', page: () => const _Card()),
+        GetPage(name: '/dynamicDetail', page: () => const _Card()),
         GetPage(
           name: '/',
           page: () => ValueListenableBuilder(
@@ -77,6 +76,21 @@ Future<void> _open(WidgetTester tester) async {
 
 void main() {
   tearDown(Get.reset);
+
+  test('poster and video cards fade metadata at their own cover edge', () {
+    const size = Size(120, 220);
+    expect(CardLayout.video.textOffset(size), const Offset(0, 75));
+    expect(CardLayout.poster.textOffset(size), const Offset(0, 160));
+    expect(
+      CardLayout.posterRow.textOffset(const Size(360, 158)),
+      const Offset(123, 0),
+    );
+    expect(
+      CardLayout.videoRow.textOffset(const Size(360, 110)),
+      const Offset(172, 0),
+    );
+    expect(CardLayout.plain.textOffset(size), isNull);
+  });
 
   testWidgets(
     'expands the tapped card without resizing or replacing the player',
@@ -175,11 +189,115 @@ void main() {
     tester,
   ) async {
     await _mount(tester, disableAnimations: true);
-    expect(CardOrigin.of(tester.element(find.byType(_Card))), isNull);
+    expect(CardOrigin.of(tester.element(find.byKey(_source))), isNull);
   });
 
   testWidgets('noTransition opts out of card motion', (tester) async {
     await _mount(tester, transition: Transition.noTransition);
-    expect(CardOrigin.of(tester.element(find.byType(_Card))), isNull);
+    expect(CardOrigin.of(tester.element(find.byKey(_source))), isNull);
+  });
+
+  testWidgets(
+    'query parameters, nested routes and typed results survive a round trip',
+    (tester) async {
+      await _mount(tester);
+      CardOrigin source() =>
+          CardOrigin.of(tester.element(find.byKey(_source)))!;
+      Get.parameters = {'id': 'previous'};
+      final result = source().pushNamed<bool>('/liveRoom?id=42', arguments: 42);
+      await tester.pumpAndSettle();
+      expect(Get.arguments, 42);
+      expect(Get.parameters['id'], '42');
+      final args = {'item': Object(), 'viewComment': true};
+      source().pushNamed<void>('/dynamicDetail', arguments: args);
+      await tester.pumpAndSettle();
+      expect(Get.arguments, same(args));
+      expect(Get.parameters, isEmpty);
+      Get.back();
+      await tester.pumpAndSettle();
+      expect(Get.arguments, 42);
+      Get.back(result: true);
+      await tester.pumpAndSettle();
+      expect(await result, isTrue);
+      expect(Get.currentRoute, '/');
+    },
+  );
+
+  testWidgets('late lookups cannot navigate from a covered route', (
+    tester,
+  ) async {
+    await _mount(tester);
+    final origin = CardOrigin.of(tester.element(find.byKey(_source)))!;
+    Get.toNamed('/liveRoom', arguments: 12);
+    await tester.pumpAndSettle();
+    origin.pushNamed<void>('/videoV');
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, '/liveRoom');
+    expect(find.byKey(_detail), findsNothing);
+    Get.back();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a long post only rasterizes its visible region', (tester) async {
+    await _mount(tester, start: const Rect.fromLTWH(40, -1000, 320, 2600));
+    await _open(tester);
+    final image = tester.widget<RawImage>(find.byType(RawImage));
+    expect(
+      tester.getRect(find.byType(RawImage)),
+      const Rect.fromLTWH(40, 0, 320, 600),
+    );
+    expect(image.image!.height, lessThanOrEqualTo(1200));
+    await tester.pumpAndSettle();
+    Get.back();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a recycled cell cannot receive the previous item on return', (
+    tester,
+  ) async {
+    final item = ValueNotifier(Object());
+    addTearDown(item.dispose);
+    await tester.pumpWidget(
+      GetMaterialApp(
+        defaultTransition: Transition.fadeIn,
+        getPages: [
+          GetPage(
+            name: '/',
+            page: () => ValueListenableBuilder(
+              valueListenable: item,
+              builder: (context, value, _) => Center(
+                child: SizedBox.square(
+                  dimension: 120,
+                  child: CardSource(
+                    item: value,
+                    builder: (context) => GestureDetector(
+                      key: _source,
+                      onTap: () =>
+                          CardOrigin.of(context)!.pushNamed<void>('/detail'),
+                      child: const ColoredBox(color: Colors.blue),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GetPage(
+            name: '/detail',
+            page: () => const ColoredBox(color: Colors.black),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _open(tester);
+    expect(find.byType(RawImage), findsOneWidget);
+    await tester.pumpAndSettle();
+    item.value = Object();
+    await tester.pump();
+    Get.back();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(RawImage), findsNothing);
+    await tester.pumpAndSettle();
   });
 }

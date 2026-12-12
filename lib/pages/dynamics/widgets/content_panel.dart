@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/common/widgets/text_more/text_more.dart';
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/rich_node_panel.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/extension/selectable_region_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -99,7 +100,11 @@ Widget content(
                       : const TextStyle(fontSize: 14),
                   richNodes,
                   maxLines: isSave ? null : 6,
-                  onShowMore: () => PageUtils.pushDynDetail(item, isPush: true),
+                  onShowMore: () => PageUtils.pushDynDetail(
+                    item,
+                    origin: CardOrigin.of(context),
+                    isPush: true,
+                  ),
                   primary: theme.colorScheme.primary,
                 ),
         if (pics != null && pics.isNotEmpty)

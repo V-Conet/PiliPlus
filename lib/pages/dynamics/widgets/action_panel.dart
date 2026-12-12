@@ -1,5 +1,6 @@
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/dynamics_repost/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
@@ -71,6 +72,7 @@ class ActionPanel extends StatelessWidget {
           child: TextButton.icon(
             onPressed: () => PageUtils.pushDynDetail(
               item,
+              origin: CardOrigin.of(context),
               isPush: true,
               viewComment: true,
             ),

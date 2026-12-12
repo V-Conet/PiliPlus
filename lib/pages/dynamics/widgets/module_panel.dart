@@ -10,6 +10,7 @@ import 'package:PiliPlus/pages/dynamics/widgets/live_panel.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/video_panel.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -121,7 +122,10 @@ Widget module(
             try {
               String url = common.jumpUrl!;
               if (url.contains('bangumi/play') &&
-                  PageUtils.viewPgcFromUri(url)) {
+                  PageUtils.viewPgcFromUri(
+                    url,
+                    origin: CardOrigin.of(context),
+                  )) {
                 return;
               }
               PageUtils.handleWebview(url, inApp: true);

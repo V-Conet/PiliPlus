@@ -31,16 +31,12 @@ class VideoCardV extends StatelessWidget {
     this.onRemove,
   });
 
-  Future<void> onPushDetail(BuildContext context) async {
+  Future<void> onPushDetail(CardOrigin? origin) async {
     switch (videoItem.goto) {
       case 'bangumi':
-        PageUtils.viewPgc(epId: videoItem.param!);
+        PageUtils.viewPgc(origin: origin, epId: videoItem.param!);
         break;
       case 'av':
-        final origin = CardOrigin.of(
-          context,
-          textOffset: (size) => Offset(0, size.width / Style.aspectRatio),
-        );
         var bvid = videoItem.bvid ?? IdUtils.av2bv(videoItem.aid!);
         var cid = videoItem.cid;
         bool isVertical = false;
@@ -73,22 +69,23 @@ class VideoCardV extends StatelessWidget {
       // 动态
       case 'picture':
         try {
-          PiliScheme.routePushFromUrl(videoItem.uri!);
+          PiliScheme.routePushFromUrl(videoItem.uri!, origin: origin);
         } catch (err) {
           SmartDialog.showToast(err.toString());
         }
         break;
       default:
         if (videoItem.uri?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(videoItem.uri!);
+          PiliScheme.routePushFromUrl(videoItem.uri!, origin: origin);
         }
     }
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    key: ObjectKey(videoItem),
-    child: _buildCard(context),
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .video,
+    builder: _buildCard,
   );
 
   Widget _buildCard(BuildContext context) {
@@ -102,7 +99,7 @@ class VideoCardV extends StatelessWidget {
       children: [
         Card(
           child: InkWell(
-            onTap: () => onPushDetail(context),
+            onTap: () => onPushDetail(CardOrigin.of(context)),
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             borderRadius: const .all(.circular(12)),

@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/common/widgets/video_card/video_card_h.dart'
     show pushVideoH;
 import 'package:PiliPlus/models/search/result.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
@@ -149,13 +150,13 @@ Widget _buildVideoItem(
     aid: video.aid,
     bvid: video.bvid,
   );
-  return Padding(
+  Widget buildCard(BuildContext context) => Padding(
     padding: padding,
     child: MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: .opaque,
-        onTap: () => pushVideoH(video),
+        onTap: () => pushVideoH(video, origin: CardOrigin.of(context)),
         onLongPress: PlatformUtils.isMobile
             ? () {
                 Platform.isIOS
@@ -232,4 +233,5 @@ Widget _buildVideoItem(
       ),
     ),
   );
+  return CardSource(item: video, builder: buildCard);
 }

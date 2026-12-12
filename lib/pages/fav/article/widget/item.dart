@@ -5,6 +5,7 @@ import 'package:PiliPlus/common/widgets/stat/stat.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/fav/fav_article/item.dart';
 import 'package:PiliPlus/pages/article/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavArticleItem extends StatelessWidget {
@@ -18,7 +19,14 @@ class FavArticleItem extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+
+    layout: item.cover != null ? .videoRow : .plain,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
       type: MaterialType.transparency,
@@ -27,6 +35,7 @@ class FavArticleItem extends StatelessWidget {
         children: [
           InkWell(
             onTap: () => ArticlePage.toArticlePage(
+              origin: CardOrigin.of(context),
               id: item.opusId!.toString(),
               type: .opus,
             ),

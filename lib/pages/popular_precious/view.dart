@@ -53,8 +53,9 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
             final item = response[index];
             return VideoCardH(
               videoItem: item,
-              onTap: () {
+              onTap: (origin) {
                 PageUtils.toVideoPage(
+                  origin: origin,
                   bvid: item.bvid,
                   cid: item.cid!,
                   dimension: item.dimension,

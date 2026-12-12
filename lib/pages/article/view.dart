@@ -23,6 +23,7 @@ import 'package:PiliPlus/common/widgets/sliver/sliver_reverse.dart';
 import 'package:PiliPlus/pages/article/widgets/sliver_to_box_adapter.dart';
 import 'package:PiliPlus/pages/common/dyn/common_dyn_page.dart';
 import 'package:PiliPlus/pages/dynamics_repost/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
@@ -46,6 +47,7 @@ class ArticlePage extends StatefulWidget {
   const ArticlePage({super.key});
 
   static Future<void>? toArticlePage({
+    CardOrigin? origin,
     required String id,
     required ArticleType type,
     int? rootRpId,
@@ -53,8 +55,9 @@ class ArticlePage extends StatefulWidget {
     bool viewComment = false,
     bool off = false,
   }) {
-    return Get.offOrToNamed(
+    return PageUtils.toDupNamed<void>(
       '/articlePage',
+      origin: origin,
       arguments: {
         'id': id,
         'type': type,
@@ -63,7 +66,6 @@ class ArticlePage extends StatefulWidget {
         if (viewComment) 'viewComment': true,
       },
       off: off,
-      preventDuplicates: false,
     );
   }
 

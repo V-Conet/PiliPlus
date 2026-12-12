@@ -12,6 +12,7 @@ import 'package:PiliPlus/models/common/image_preview_type.dart'
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/article/view.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -382,8 +383,11 @@ TextSpan? richNode(
             text: '\n${DynamicOpusModel.redirectText}',
             style: style,
             recognizer: (NoDeadlineTapGestureRecognizer()
-              ..onTap = () =>
-                  ArticlePage.toArticlePage(id: item.idStr, type: .opus)),
+              ..onTap = () => ArticlePage.toArticlePage(
+                id: item.idStr,
+                type: .opus,
+                origin: CardOrigin.of(context),
+              )),
           ),
         );
       }

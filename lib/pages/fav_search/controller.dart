@@ -7,6 +7,7 @@ import 'package:PiliPlus/models_new/fav/fav_detail/media.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart';
 import 'package:PiliPlus/pages/common/search/common_search_controller.dart';
 import 'package:PiliPlus/pages/fav_detail/controller.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:get/get.dart';
 
@@ -58,19 +59,21 @@ class FavSearchController
 
   @override
   // TODO: dimension
-  void onViewFav(FavDetailItemModel item, int? index) => PageUtils.toVideoPage(
-    bvid: item.bvid,
-    cid: item.ugc!.firstCid!,
-    cover: item.cover,
-    title: item.title,
-    extraArguments: {
-      'sourceType': SourceType.fav,
-      'mediaId': mediaId,
-      'oid': item.id,
-      'favTitle': title,
-      'count': count,
-      'desc': true,
-      'isContinuePlaying': true,
-    },
-  );
+  void onViewFav(FavDetailItemModel item, int? index, {CardOrigin? origin}) =>
+      PageUtils.toVideoPage(
+        origin: origin,
+        bvid: item.bvid,
+        cid: item.ugc!.firstCid!,
+        cover: item.cover,
+        title: item.title,
+        extraArguments: {
+          'sourceType': SourceType.fav,
+          'mediaId': mediaId,
+          'oid': item.id,
+          'favTitle': title,
+          'count': count,
+          'desc': true,
+          'isContinuePlaying': true,
+        },
+      );
 }

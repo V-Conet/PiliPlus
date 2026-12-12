@@ -7,6 +7,7 @@ import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/later/list.dart';
 import 'package:PiliPlus/pages/later/controller.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -24,10 +25,16 @@ class VideoCardHLater extends StatelessWidget {
   final int index;
   final BaseLaterController ctr;
   final LaterItemModel videoItem;
-  final ValueChanged<int> onViewLater;
+  final void Function(int cid, CardOrigin? origin) onViewLater;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final enableMultiSelect = ctr.enableMultiSelect.value;
 
@@ -44,7 +51,11 @@ class VideoCardHLater extends StatelessWidget {
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         onTap: enableMultiSelect
             ? () => ctr.onSelect(videoItem)
-            : () => onPushLater(videoItem, onViewLater: onViewLater),
+            : () => onPushLater(
+                videoItem,
+                origin: CardOrigin.of(context),
+                onViewLater: onViewLater,
+              ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Style.safeSpace,
@@ -182,17 +193,30 @@ class VideoCardHLater extends StatelessWidget {
 
 Future<void> onPushLater(
   LaterItemModel item, {
-  ValueChanged<int>? onViewLater,
+  CardOrigin? origin,
+  void Function(int cid, CardOrigin? origin)? onViewLater,
 }) async {
   if (item.isPugv ?? false) {
-    PageUtils.viewPugv(seasonId: item.aid);
+    await PageUtils.viewPugv(
+      origin: origin,
+      seasonId: item.aid,
+      viewLater: true,
+    );
     return;
   }
   if (item.isPgc ?? false) {
     if (item.bangumi?.epId != null) {
-      PageUtils.viewPgc(epId: item.bangumi!.epId, viewLater: true);
+      await PageUtils.viewPgc(
+        origin: origin,
+        epId: item.bangumi!.epId,
+        viewLater: true,
+      );
     } else if (item.redirectUrl?.isNotEmpty == true) {
-      PageUtils.viewPgcFromUri(item.redirectUrl!, viewLater: true);
+      PageUtils.viewPgcFromUri(
+        item.redirectUrl!,
+        origin: origin,
+        viewLater: true,
+      );
     }
     return;
   }
@@ -205,9 +229,10 @@ Future<void> onPushLater(
         );
     if (cid != null) {
       if (onViewLater != null) {
-        onViewLater(cid);
+        onViewLater(cid, origin);
       } else {
         await PageUtils.toVideoPage(
+          origin: origin,
           bvid: item.bvid,
           cid: cid,
           cover: item.pic,

@@ -7,6 +7,7 @@ import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/common/badge_type.dart';
 import 'package:PiliPlus/models/common/stat_type.dart';
 import 'package:PiliPlus/models_new/sub/sub_detail/media.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -25,7 +26,13 @@ class SubVideoCardH extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
       cover: videoItem.cover,
@@ -35,10 +42,12 @@ class SubVideoCardH extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: () async {
+          final origin = CardOrigin.of(context);
           final res = await SearchHttp.ab2cWithDimension(bvid: videoItem.bvid);
           final cid = res?.cid;
           if (cid != null) {
             PageUtils.toVideoPage(
+              origin: origin,
               bvid: videoItem.bvid,
               cid: cid,
               cover: videoItem.cover,

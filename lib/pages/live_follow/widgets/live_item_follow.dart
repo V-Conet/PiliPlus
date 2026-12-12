@@ -2,6 +2,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/image/image_save.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/models_new/live/live_follow/item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,14 +17,23 @@ class LiveCardVFollow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: liveItem,
+    layout: .video,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     void onLongPress() => imageSaveDialog(
       title: liveItem.title,
       cover: liveItem.roomCover,
     );
     return Card(
       child: InkWell(
-        onTap: () => PageUtils.toLiveRoom(liveItem.roomid),
+        onTap: () => PageUtils.toLiveRoom(
+          liveItem.roomid,
+          origin: CardOrigin.of(context),
+        ),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         borderRadius: const .all(.circular(12)),

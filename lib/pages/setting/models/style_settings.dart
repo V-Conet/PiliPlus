@@ -126,10 +126,10 @@ List<SettingsModel> get styleSettings => [
     onTap: _showTransitionDialog,
   ),
   const SwitchModel(
-    title: '视频卡片一镜到底',
-    subtitle: '点击卡片展开视频详情，返回时收回原位',
+    title: '卡片一镜到底',
+    subtitle: '视频、直播、动态和专栏从卡片展开，返回时收回原位',
     leading: Icon(Icons.open_in_full),
-    setKey: SettingBoxKey.videoCardTransition,
+    setKey: SettingBoxKey.cardTransition,
     defaultVal: true,
   ),
   const SwitchModel(

@@ -19,6 +19,7 @@ import 'package:PiliPlus/pages/live/view.dart';
 import 'package:PiliPlus/pages/rank/view.dart';
 import 'package:PiliPlus/pages/subscription_detail/view.dart';
 import 'package:PiliPlus/pages/video/reply_reply/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
@@ -77,6 +78,7 @@ abstract final class PiliScheme {
 
   static Future<bool> routePushFromUrl(
     String url, {
+    CardOrigin? origin,
     bool selfHandle = false,
     bool off = false,
     Map? parameters,
@@ -91,6 +93,7 @@ abstract final class PiliScheme {
       }
       return routePush(
         Uri.parse(url),
+        origin: origin,
         selfHandle: selfHandle,
         off: off,
         parameters: parameters,
@@ -105,6 +108,7 @@ abstract final class PiliScheme {
   /// 路由跳转
   static Future<bool> routePush(
     Uri uri, {
+    CardOrigin? origin,
     bool selfHandle = false,
     bool off = false,
     Map? parameters,
@@ -131,6 +135,7 @@ abstract final class PiliScheme {
             if (id != null) {
               bool isEp = path.contains('/ep/');
               PageUtils.viewPgc(
+                origin: origin,
                 seasonId: isEp ? null : id,
                 epId: isEp ? .parse(id) : null,
                 progress: _videoProgress(uri.queryParameters),
@@ -162,6 +167,7 @@ abstract final class PiliScheme {
               final cid = queryParameters['cid'];
               if (cid != null) {
                 PageUtils.toVideoPage(
+                  origin: origin,
                   aid: aid != null ? int.parse(aid) : null,
                   bvid: bvid,
                   cid: int.parse(cid),
@@ -174,6 +180,7 @@ abstract final class PiliScheme {
                 videoPush(
                   aid != null ? int.parse(aid) : null,
                   bvid,
+                  origin: origin,
                   off: off,
                   progress: _videoProgress(queryParameters),
                   rootRpId: rootRpId,
@@ -187,7 +194,7 @@ abstract final class PiliScheme {
             // bilibili://live/12345678?extra_jump_from=1&from=1&is_room_feed=1&h5awaken=random
             String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (roomId != null) {
-              PageUtils.toLiveRoom(int.parse(roomId), off: off);
+              PageUtils.toLiveRoom(int.parse(roomId), off: off, origin: origin);
               return true;
             }
             return false;
@@ -196,13 +203,17 @@ abstract final class PiliScheme {
             if (path.startsWith('/season')) {
               String? seasonId = uriDigitRegExp.firstMatch(path)?.group(1);
               if (seasonId != null) {
-                PageUtils.viewPgc(seasonId: seasonId, epId: null);
+                PageUtils.viewPgc(
+                  origin: origin,
+                  seasonId: seasonId,
+                  epId: null,
+                );
                 return true;
               }
             }
             return false;
           case 'opus':
-            bool hasMatch = _onPushDynDetail(uri, off);
+            bool hasMatch = _onPushDynDetail(uri, off, origin);
             return hasMatch;
           case 'search':
             final keyword = uri.queryParameters['keyword'];
@@ -221,6 +232,7 @@ abstract final class PiliScheme {
             String? id = uriDigitRegExp.firstMatch(path)?.group(1);
             if (id != null) {
               ArticlePage.toArticlePage(
+                origin: origin,
                 id: id,
                 type: .read,
                 off: off,
@@ -252,6 +264,7 @@ abstract final class PiliScheme {
                   if (dynId == null) return false;
                 }
                 PageUtils.pushDynFromId(
+                  origin: origin,
                   id: dynId,
                   rootRpId: rootRpId,
                   secondRpId: secondRpId,
@@ -261,6 +274,7 @@ abstract final class PiliScheme {
                   videoPush(
                     int.parse(oid),
                     null,
+                    origin: origin,
                     rootRpId: rootRpId,
                     secondRpId: secondRpId,
                   );
@@ -297,6 +311,7 @@ abstract final class PiliScheme {
             ).matchAsPrefix(path)?.group(1);
             if (cvid != null) {
               ArticlePage.toArticlePage(
+                origin: origin,
                 id: cvid,
                 type: .read,
                 off: off,
@@ -310,6 +325,7 @@ abstract final class PiliScheme {
               final (rootRpId, secondRpId) = parseCommentId(queryParameters);
               if (dynId != null && rootRpId != null) {
                 PageUtils.pushDynFromId(
+                  origin: origin,
                   id: dynId,
                   rootRpId: rootRpId,
                   secondRpId: secondRpId,
@@ -317,11 +333,11 @@ abstract final class PiliScheme {
                 return true;
               }
             }
-            return _onPushDynDetail(uri, off);
+            return _onPushDynDetail(uri, off, origin);
           case 'album':
             String? rid = uriDigitRegExp.firstMatch(path)?.group(1);
             if (rid != null) {
-              PageUtils.pushDynFromId(rid: rid, off: off);
+              PageUtils.pushDynFromId(origin: origin, rid: rid, off: off);
               return true;
             }
             return false;
@@ -364,7 +380,7 @@ abstract final class PiliScheme {
             // bilibili://cheese/season/123456
             String? seasonId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (seasonId != null) {
-              PageUtils.viewPugv(seasonId: seasonId);
+              PageUtils.viewPugv(origin: origin, seasonId: seasonId);
               return true;
             }
             return false;
@@ -433,6 +449,7 @@ abstract final class PiliScheme {
       case 'http' || 'https':
         return _fullPathPush(
           uri,
+          origin: origin,
           selfHandle: selfHandle,
           off: off,
           parameters: parameters,
@@ -444,6 +461,7 @@ abstract final class PiliScheme {
           videoPush(
             aid != null ? int.parse(aid) : null,
             bvid,
+            origin: origin,
             off: off,
           );
           return true;
@@ -467,6 +485,7 @@ abstract final class PiliScheme {
 
   static Future<bool> _fullPathPush(
     Uri uri, {
+    CardOrigin? origin,
     bool selfHandle = false,
     bool off = false,
     Map? parameters,
@@ -505,7 +524,7 @@ abstract final class PiliScheme {
     late final queryParameters = uri.queryParameters;
 
     if (host.contains(bilibili_t)) {
-      if (_onPushDynDetail(uri, off)) {
+      if (_onPushDynDetail(uri, off, origin)) {
         return true;
       } else if (path.startsWith('/vote')) {
         // t.bilibili.com/vote/h5/index?vote_id={{vote_id}}#/result
@@ -524,7 +543,7 @@ abstract final class PiliScheme {
     } else if (host.contains(bilibili_live)) {
       String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
       if (roomId != null) {
-        PageUtils.toLiveRoom(int.parse(roomId), off: off);
+        PageUtils.toLiveRoom(int.parse(roomId), off: off, origin: origin);
         return true;
       }
       launchURL();
@@ -623,6 +642,7 @@ abstract final class PiliScheme {
         String? id = uri.queryParameters['cvid'];
         if (id != null) {
           ArticlePage.toArticlePage(
+            origin: origin,
             id: id,
             type: .read,
             off: off,
@@ -632,7 +652,7 @@ abstract final class PiliScheme {
         launchURL();
         return false;
       case 'dynamic' || 'opus':
-        bool hasMatch = _onPushDynDetail(uri, off);
+        bool hasMatch = _onPushDynDetail(uri, off, origin);
         if (!hasMatch) {
           launchURL();
         }
@@ -652,6 +672,7 @@ abstract final class PiliScheme {
             final cid = res?.cid;
             if (cid != null) {
               PageUtils.toVideoPage(
+                origin: origin,
                 bvid: bvid,
                 cid: cid,
                 dimension: res!.dimension,
@@ -666,7 +687,7 @@ abstract final class PiliScheme {
               );
             }
           } else {
-            videoPush(null, bvid, off: off);
+            videoPush(null, bvid, off: off, origin: origin);
           }
           return true;
         }
@@ -677,6 +698,7 @@ abstract final class PiliScheme {
         // if (kDebugMode) debugPrint('番剧');
         bool hasMatch = PageUtils.viewPgcFromUri(
           path,
+          origin: origin,
           progress: _videoProgress(uri.queryParameters),
         );
         if (hasMatch) {
@@ -694,6 +716,7 @@ abstract final class PiliScheme {
           videoPush(
             res.av,
             res.bv,
+            origin: origin,
             off: off,
             progress: _videoProgress(queryParameters),
             part: part,
@@ -728,6 +751,7 @@ abstract final class PiliScheme {
         ).firstMatch(path)?.group(1);
         if (id != null) {
           ArticlePage.toArticlePage(
+            origin: origin,
             id: id,
             type: .read,
             off: off,
@@ -790,6 +814,7 @@ abstract final class PiliScheme {
               : null;
           if (BiliUtils.isDynOrArticle(pageType)) {
             PageUtils.pushDynFromId(
+              origin: origin,
               id: oid,
               rootRpId: rootRpId,
               secondRpId: secondRpId,
@@ -798,6 +823,7 @@ abstract final class PiliScheme {
             videoPush(
               int.parse(oid),
               null,
+              origin: origin,
               rootRpId: rootRpId,
               secondRpId: secondRpId,
             );
@@ -823,7 +849,11 @@ abstract final class PiliScheme {
         return false;
       case 'cheese':
         // https://www.bilibili.com/cheese/play/ss123456
-        bool hasMatch = PageUtils.viewPgcFromUri(path, isPgc: false);
+        bool hasMatch = PageUtils.viewPgcFromUri(
+          path,
+          origin: origin,
+          isPgc: false,
+        );
         if (hasMatch) {
           return true;
         }
@@ -875,6 +905,7 @@ abstract final class PiliScheme {
           videoPush(
             res.av,
             res.bv,
+            origin: origin,
             off: off,
           );
           return true;
@@ -884,13 +915,14 @@ abstract final class PiliScheme {
     }
   }
 
-  static bool _onPushDynDetail(Uri uri, bool off) {
+  static bool _onPushDynDetail(Uri uri, bool off, CardOrigin? origin) {
     String? id = uriDigitRegExp.firstMatch(uri.path)?.group(1);
     final queryParameters = uri.queryParameters;
     final isRid = queryParameters['type'] == '2';
     final (rootRpId, secondRpId) = parseCommentId(queryParameters);
     if (id != null) {
       PageUtils.pushDynFromId(
+        origin: origin,
         id: isRid ? null : id,
         rid: isRid ? id : null,
         off: off,
@@ -921,6 +953,7 @@ abstract final class PiliScheme {
   static Future<void> videoPush(
     int? aid,
     String? bvid, {
+    CardOrigin? origin,
     bool showDialog = true,
     bool off = false,
     int? progress, // milliseconds
@@ -945,6 +978,7 @@ abstract final class PiliScheme {
       }
       if (cid != null) {
         PageUtils.toVideoPage(
+          origin: origin,
           aid: aid,
           bvid: bvid,
           cid: cid,

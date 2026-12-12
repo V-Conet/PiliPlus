@@ -2,6 +2,7 @@ import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/models/common/image_type.dart';
 import 'package:PiliPlus/models_new/live/live_search/user_item.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -16,7 +17,12 @@ class LiveSearchUserItem extends StatelessWidget {
   final LiveSearchUserItemModel item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final style = TextStyle(
       fontSize: 13,
@@ -25,7 +31,8 @@ class LiveSearchUserItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => PageUtils.toLiveRoom(item.roomid),
+        onTap: () =>
+            PageUtils.toLiveRoom(item.roomid, origin: CardOrigin.of(context)),
         child: Row(
           children: [
             const SizedBox(width: 15),

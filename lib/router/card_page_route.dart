@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:PiliPlus/common/style.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,27 +14,73 @@ typedef _Snapshot = ({
   Offset? textOffset,
 });
 
-/// Capture the tapped boundary before an asynchronous video lookup. Keying the
-/// boundary by item prevents a recycled grid cell becoming the return target.
-class CardOrigin {
-  CardOrigin._(
-    RenderRepaintBoundary card,
-    this._route,
-    this._pixelRatio,
-    this._textOffset,
-  ) : _card = WeakReference(card);
+/// Where to fade the metadata while the thumbnail expands.
+enum CardLayout {
+  plain,
+  video,
+  poster,
+  videoRow,
+  posterRow;
 
-  final WeakReference<RenderRepaintBoundary> _card;
+  // Horizontal cards use 5 logical pixels of padding above and below.
+  Offset? textOffset(Size size) => switch (this) {
+    plain => null,
+    video => Offset(0, size.width / Style.aspectRatio),
+    poster => Offset(0, size.width / Style.aspectRatio3x4),
+    videoRow || posterRow => Offset(
+      Style.safeSpace +
+          (size.height - 10) *
+              (this == videoRow ? Style.aspectRatio : Style.aspectRatio3x4),
+      0,
+    ),
+  };
+}
+
+/// The key prevents a recycled cell from becoming another item's return target.
+/// Use the builder's context to look up [CardOrigin] before any async work.
+class CardSource extends RepaintBoundary {
+  CardSource({
+    required Object item,
+    required WidgetBuilder builder,
+    this.layout = CardLayout.plain,
+  }) : super(
+         key: ObjectKey(item),
+         child: Builder(builder: builder),
+       );
+
+  final CardLayout layout;
+
+  @override
+  RenderCardSource createRenderObject(BuildContext context) =>
+      RenderCardSource(layout);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderCardSource renderObject,
+  ) {
+    renderObject.layoutType = layout;
+  }
+}
+
+class RenderCardSource extends RenderRepaintBoundary {
+  RenderCardSource(this.layoutType);
+  CardLayout layoutType;
+
+  // Tall posts can span several screens. Rasterize just the displayed region.
+  ui.Image capture(Rect region, double pixelRatio) =>
+      (layer! as OffsetLayer).toImageSync(region, pixelRatio: pixelRatio);
+}
+
+class CardOrigin {
+  CardOrigin._(RenderCardSource card, this._route, this._pixelRatio)
+    : _card = WeakReference(card);
+
+  final WeakReference<RenderCardSource> _card;
   final ModalRoute<dynamic> _route;
   final double _pixelRatio;
 
-  // Top-left of the text area, below or beside the thumbnail.
-  final Offset Function(Size)? _textOffset;
-
-  static CardOrigin? of(
-    BuildContext context, {
-    Offset Function(Size)? textOffset,
-  }) {
+  static CardOrigin? of(BuildContext context) {
     // Native Cupertino routes install the edge-swipe recognizer themselves.
     if (MediaQuery.disableAnimationsOf(context) ||
         Get.defaultTransition == Transition.noTransition ||
@@ -41,38 +88,41 @@ class CardOrigin {
             (Platform.isIOS || Platform.isMacOS))) {
       return null;
     }
+    final card = context.findAncestorRenderObjectOfType<RenderCardSource>();
     final route = ModalRoute.of(context);
-    final card = context.findRenderObject();
-    if (route == null || card is! RenderRepaintBoundary) return null;
-    return CardOrigin._(
-      card,
-      route,
-      MediaQuery.devicePixelRatioOf(context),
-      textOffset,
-    );
+    if (route == null || card == null) return null;
+    return CardOrigin._(card, route, MediaQuery.devicePixelRatioOf(context));
   }
 
-  Future<void> push({
-    required RouteSettings settings,
-    required GetPageBuilder page,
-  }) async {
+  Future<T?> pushNamed<T>(String name, {Object? arguments}) async {
     // InkWell may have invalidated the card in the tap handler.
     await WidgetsBinding.instance.endOfFrame;
     final navigator = _route.navigator;
-    if (navigator == null || !_route.isCurrent) return;
+    if (navigator == null || !_route.isCurrent) return null;
 
+    final page = Get.routeTree.matchRoute(name).route;
+    // Let GetX handle redirects and any unknown or non-page routes itself.
+    if (page == null ||
+        page.name != Uri.parse(name).path ||
+        page.middlewares?.isNotEmpty == true) {
+      return navigator.pushNamed<T>(name, arguments: arguments);
+    }
     final snapshot = _capture(navigator);
     if (snapshot == null) {
-      return navigator.pushNamed<void>(
-        settings.name!,
-        arguments: settings.arguments,
-      );
+      return navigator.pushNamed<T>(name, arguments: arguments);
     }
-    return navigator.push<void>(
-      _CardPageRoute(
+
+    // Match the parameter handling of GetX's PageRedirect for direct pushes.
+    Get.parameters = page.parameters ?? {};
+    return navigator.push<T>(
+      _CardPageRoute<T>(
         snapshot,
-        settings: settings,
-        page: page,
+        settings: RouteSettings(name: name, arguments: arguments),
+        page: page.page,
+        binding: page.binding,
+        bindings: page.bindings,
+        parameter: page.parameters,
+        maintainState: page.maintainState,
         origin: this,
       ),
     );
@@ -99,11 +149,19 @@ class CardOrigin {
     if (viewport != null) visible = visible.intersect(bounds(viewport));
     if (visible.isEmpty) return null;
 
-    final textOffset = _textOffset?.call(card.size);
+    final crop = rect.height > overlay.size.height;
+    final region = crop
+        ? MatrixUtils.transformRect(
+            overlay.getTransformTo(card),
+            visible,
+          ).intersect(Offset.zero & card.size)
+        : Offset.zero & card.size;
+    if (!region.isFinite || region.isEmpty) return null;
+    final textOffset = crop ? null : card.layoutType.textOffset(card.size);
     try {
-      final image = card.toImageSync(pixelRatio: math.min(_pixelRatio, 2));
+      final image = card.capture(region, math.min(_pixelRatio, 2));
       return (
-        rect: rect,
+        rect: crop ? visible : rect,
         visible: visible,
         image: image,
         textOffset: textOffset == null ? null : textOffset / card.size.width,
@@ -116,11 +174,15 @@ class CardOrigin {
 }
 
 /// Keep GetX's route reports and the player's RouteAware callbacks intact.
-class _CardPageRoute extends GetPageRoute<void> {
+class _CardPageRoute<T> extends GetPageRoute<T> {
   _CardPageRoute(
     this._snapshot, {
     required super.settings,
     required super.page,
+    super.binding,
+    super.bindings,
+    super.parameter,
+    super.maintainState,
     required this.origin,
   });
 
@@ -144,7 +206,7 @@ class _CardPageRoute extends GetPageRoute<void> {
   }
 
   @override
-  bool didPop(void result) {
+  bool didPop(T? result) {
     if (animation!.isCompleted && !willHandlePopInternally) {
       // The underlying route paints again on the first reverse frame. Read
       // its current layout and content before the card starts fading in.

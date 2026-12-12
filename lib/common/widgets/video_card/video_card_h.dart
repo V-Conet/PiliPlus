@@ -25,15 +25,8 @@ class VideoCardH extends StatelessWidget {
     this.onRemove,
   });
 
-  static const _verticalPadding = 5.0;
-
-  static Offset _textOffset(Size size) {
-    final thumbnailHeight = size.height - 2 * _verticalPadding;
-    return Offset(Style.safeSpace + thumbnailHeight * Style.aspectRatio, 0);
-  }
-
   final HorizontalVideoModel videoItem;
-  final VoidCallback? onTap;
+  final ValueChanged<CardOrigin?>? onTap;
   final ValueChanged<int>? onViewLater;
   final VoidCallback? onRemove;
 
@@ -44,9 +37,10 @@ class VideoCardH extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    key: ObjectKey(videoItem),
-    child: _buildCard(context),
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .videoRow,
+    builder: _buildCard,
   );
 
   Widget _buildCard(BuildContext context) {
@@ -59,16 +53,18 @@ class VideoCardH extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap:
-                onTap ??
-                () => pushVideoH(
-                  videoItem,
-                  origin: CardOrigin.of(context, textOffset: _textOffset),
-                ),
+            onTap: () {
+              final origin = CardOrigin.of(context);
+              if (onTap != null) {
+                onTap!(origin);
+              } else {
+                pushVideoH(videoItem, origin: origin);
+              }
+            },
             child: Padding(
               padding: const .symmetric(
                 horizontal: Style.safeSpace,
-                vertical: _verticalPadding,
+                vertical: 5,
               ),
               child: Row(
                 crossAxisAlignment: .start,
@@ -240,19 +236,19 @@ Future<void> pushVideoH(
   CardOrigin? origin,
 }) async {
   if (videoItem.isPugv ?? false) {
-    PageUtils.viewPugv(seasonId: videoItem.seasonId);
+    PageUtils.viewPugv(origin: origin, seasonId: videoItem.seasonId);
     return;
   }
 
   if (videoItem.isLive ?? false) {
     if (videoItem.roomId case final roomId?) {
-      PageUtils.toLiveRoom(roomId);
+      PageUtils.toLiveRoom(roomId, origin: origin);
     }
     return;
   }
 
   if (videoItem.redirectUrl?.isNotEmpty == true &&
-      PageUtils.viewPgcFromUri(videoItem.redirectUrl!)) {
+      PageUtils.viewPgcFromUri(videoItem.redirectUrl!, origin: origin)) {
     return;
   }
 

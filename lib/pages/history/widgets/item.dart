@@ -7,6 +7,7 @@ import 'package:PiliPlus/models_new/history/list.dart';
 import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
 import 'package:PiliPlus/pages/article/view.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -29,7 +30,13 @@ class HistoryItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: item,
+    layout: .videoRow,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final hasDuration = item.hasDuration;
     final business = item.history.business;
@@ -46,7 +53,7 @@ class HistoryItem extends StatelessWidget {
       child: InkWell(
         onTap: enableMultiSelect
             ? () => ctr.onSelect(item)
-            : () => onPushHistory(item),
+            : () => onPushHistory(item, origin: CardOrigin.of(context)),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Stack(
@@ -217,22 +224,24 @@ class HistoryItem extends StatelessWidget {
   }
 }
 
-Future<void> onPushHistory(HistoryItemModel item) async {
+Future<void> onPushHistory(HistoryItemModel item, {CardOrigin? origin}) async {
   final business = item.history.business;
   if (business?.contains('article') == true) {
-    ArticlePage.toArticlePage(
+    await ArticlePage.toArticlePage(
+      origin: origin,
       id: (business == 'article-list' ? item.history.cid : item.history.oid)
           .toString(),
       type: .read,
     );
   } else if (business == 'live') {
     if (item.liveStatus == 1) {
-      PageUtils.toLiveRoom(item.history.oid);
+      await PageUtils.toLiveRoom(item.history.oid, origin: origin);
     } else {
       SmartDialog.showToast('直播未开播');
     }
   } else if (business == 'pgc') {
-    PageUtils.viewPgc(
+    await PageUtils.viewPgc(
+      origin: origin,
       epId: item.history.epid,
       progress: item.playbackProgress,
     );
@@ -240,6 +249,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     if (item.uri?.isNotEmpty == true) {
       PageUtils.viewPgcFromUri(
         item.uri!,
+        origin: origin,
         isPgc: false,
         aid: item.history.oid,
         progress: item.playbackProgress,
@@ -263,7 +273,8 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     }
     if (cid != null) {
       // TODO: dimension
-      PageUtils.toVideoPage(
+      await PageUtils.toVideoPage(
+        origin: origin,
         aid: aid,
         bvid: bvid,
         cid: cid,

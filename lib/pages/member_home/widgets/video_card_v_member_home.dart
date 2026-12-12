@@ -6,6 +6,7 @@ import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/common/badge_type.dart';
 import 'package:PiliPlus/models_new/space/space_archive/item.dart';
 import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
@@ -19,17 +20,17 @@ class VideoCardVMemberHome extends StatelessWidget {
 
   const VideoCardVMemberHome(this.videoItem, {super.key});
 
-  Future<void> onPushDetail() async {
+  Future<void> onPushDetail(CardOrigin? origin) async {
     String? goto = videoItem.goto;
     switch (goto) {
       case 'bangumi':
-        PageUtils.viewPgc(epId: .parse(videoItem.param!));
+        PageUtils.viewPgc(origin: origin, epId: .parse(videoItem.param!));
         break;
 
       case 'av':
         if (videoItem.isPgc == true) {
           if (videoItem.uri?.isNotEmpty == true) {
-            PageUtils.viewPgcFromUri(videoItem.uri!);
+            PageUtils.viewPgcFromUri(videoItem.uri!, origin: origin);
           }
           return;
         }
@@ -52,6 +53,7 @@ class VideoCardVMemberHome extends StatelessWidget {
         }
         if (cid != null) {
           PageUtils.toVideoPage(
+            origin: origin,
             bvid: bvid,
             cid: cid,
             cover: videoItem.cover,
@@ -63,13 +65,19 @@ class VideoCardVMemberHome extends StatelessWidget {
 
       default:
         if (videoItem.uri?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(videoItem.uri!);
+          PiliScheme.routePushFromUrl(videoItem.uri!, origin: origin);
         }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardSource(
+    item: videoItem,
+    layout: .video,
+    builder: _buildCard,
+  );
+
+  Widget _buildCard(BuildContext context) {
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
       cover: videoItem.cover,
@@ -78,7 +86,7 @@ class VideoCardVMemberHome extends StatelessWidget {
     );
     return Card(
       child: InkWell(
-        onTap: onPushDetail,
+        onTap: () => onPushDetail(CardOrigin.of(context)),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         borderRadius: const .all(.circular(12)),
