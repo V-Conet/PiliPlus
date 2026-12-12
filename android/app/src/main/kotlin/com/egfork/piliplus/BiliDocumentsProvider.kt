@@ -1,4 +1,4 @@
-package com.example.piliplus
+package com.egfork.piliplus
 
 import android.annotation.SuppressLint
 import android.content.Context

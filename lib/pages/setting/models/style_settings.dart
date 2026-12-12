@@ -126,6 +126,13 @@ List<SettingsModel> get styleSettings => [
     onTap: _showTransitionDialog,
   ),
   const SwitchModel(
+    title: '视频卡片一镜到底',
+    subtitle: '点击卡片展开视频详情，返回时收回原位',
+    leading: Icon(Icons.open_in_full),
+    setKey: SettingBoxKey.videoCardTransition,
+    defaultVal: true,
+  ),
+  const SwitchModel(
     title: '优化平板导航栏',
     leading: Icon(Icons.auto_fix_high),
     setKey: SettingBoxKey.optTabletNav,

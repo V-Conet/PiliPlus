@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/video_popup_menu.dart';
 import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/horizontal_video_model.dart';
 import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -23,6 +24,14 @@ class VideoCardH extends StatelessWidget {
     this.onViewLater,
     this.onRemove,
   });
+
+  static const _verticalPadding = 5.0;
+
+  static Offset _textOffset(Size size) {
+    final thumbnailHeight = size.height - 2 * _verticalPadding;
+    return Offset(Style.safeSpace + thumbnailHeight * Style.aspectRatio, 0);
+  }
+
   final HorizontalVideoModel videoItem;
   final VoidCallback? onTap;
   final ValueChanged<int>? onViewLater;
@@ -35,7 +44,12 @@ class VideoCardH extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(
+    key: ObjectKey(videoItem),
+    child: _buildCard(context),
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
       type: .transparency,
@@ -45,11 +59,16 @@ class VideoCardH extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap: onTap ?? () => pushVideoH(videoItem),
+            onTap:
+                onTap ??
+                () => pushVideoH(
+                  videoItem,
+                  origin: CardOrigin.of(context, textOffset: _textOffset),
+                ),
             child: Padding(
               padding: const .symmetric(
                 horizontal: Style.safeSpace,
-                vertical: 5,
+                vertical: _verticalPadding,
               ),
               child: Row(
                 crossAxisAlignment: .start,
@@ -216,7 +235,10 @@ class VideoCardH extends StatelessWidget {
   }
 }
 
-Future<void> pushVideoH(HorizontalVideoModel videoItem) async {
+Future<void> pushVideoH(
+  HorizontalVideoModel videoItem, {
+  CardOrigin? origin,
+}) async {
   if (videoItem.isPugv ?? false) {
     PageUtils.viewPugv(seasonId: videoItem.seasonId);
     return;
@@ -248,6 +270,7 @@ Future<void> pushVideoH(HorizontalVideoModel videoItem) async {
   }
   if (cid != null) {
     PageUtils.toVideoPage(
+      origin: origin,
       bvid: videoItem.bvid,
       cid: cid,
       cover: videoItem.cover,

@@ -1,7 +1,7 @@
-package com.example.piliplus;
+package com.egfork.piliplus;
 
-import static com.example.piliplus.MediaHelper.getCustomRemoteAction;
-import static com.example.piliplus.MediaHelper.getRemoteAction;
+import static com.egfork.piliplus.MediaHelper.getCustomRemoteAction;
+import static com.egfork.piliplus.MediaHelper.getRemoteAction;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

@@ -19,6 +19,8 @@ import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/pages/contact/view.dart';
 import 'package:PiliPlus/pages/fav_panel/view.dart';
 import 'package:PiliPlus/pages/share/view.dart';
+import 'package:PiliPlus/pages/video/view.dart';
+import 'package:PiliPlus/router/card_page_route.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
@@ -519,6 +521,7 @@ abstract final class PageUtils {
   }
 
   static Future<void>? toVideoPage({
+    CardOrigin? origin,
     VideoType videoType = VideoType.ugc,
     int? aid,
     String? bvid,
@@ -553,6 +556,12 @@ abstract final class PageUtils {
       secondRpIdKey: ?secondRpId,
       ...?extraArguments,
     };
+    if (origin != null && !off && Pref.videoCardTransition) {
+      return origin.push(
+        settings: RouteSettings(name: '/videoV', arguments: arguments),
+        page: () => const VideoDetailPageV(),
+      );
+    }
     return PageUtils.toDupNamed('/videoV', arguments: arguments, off: off);
   }
 
